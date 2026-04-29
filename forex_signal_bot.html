@@ -1,0 +1,330 @@
+
+<h2 class="sr-only">AI Binary Signal BY FTC — Chart screenshot upload করুন এবং trading signal পান</h2>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.bot-wrap { padding: 1rem 0; }
+.header { text-align: center; padding: 1.25rem 1rem 1rem; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 1.25rem; }
+.header .logo { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; }
+.header h1 { font-size: 20px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.header .tagline { font-size: 13px; color: var(--color-text-secondary); }
+.badge-row { display: flex; justify-content: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+.badge-green { background: #EAF3DE; color: #3B6D11; }
+.badge-blue { background: #E6F1FB; color: #185FA5; }
+.badge-amber { background: #FAEEDA; color: #854F0B; }
+.section { margin: 0 0 1rem; }
+.label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; font-weight: 500; }
+.asset-select { width: 100%; padding: 8px 10px; font-size: 14px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); }
+.upload-zone { border: 1px dashed var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 1.5rem 1rem; text-align: center; cursor: pointer; background: var(--color-background-secondary); transition: border-color 0.2s; position: relative; }
+.upload-zone:hover { border-color: #378ADD; }
+.upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.upload-icon { width: 36px; height: 36px; margin: 0 auto 8px; background: var(--color-background-primary); border-radius: 50%; border: 0.5px solid var(--color-border-secondary); display: flex; align-items: center; justify-content: center; }
+.upload-icon svg { width: 16px; height: 16px; fill: none; stroke: var(--color-text-secondary); stroke-width: 1.5; }
+.upload-text { font-size: 13px; color: var(--color-text-secondary); }
+.upload-hint { font-size: 11px; color: var(--color-text-tertiary); margin-top: 4px; }
+.preview-img { width: 100%; max-height: 180px; object-fit: cover; border-radius: var(--border-radius-md); margin-top: 8px; display: none; }
+.indicators { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ind-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px; border: 0.5px solid var(--color-border-tertiary); }
+.ind-card .ind-name { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 2px; }
+.ind-card .ind-val { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+.analyze-btn { width: 100%; padding: 11px; font-size: 14px; font-weight: 500; border-radius: var(--border-radius-md); border: none; cursor: pointer; background: #185FA5; color: #fff; margin-top: 4px; transition: opacity 0.2s; }
+.analyze-btn:hover { opacity: 0.88; }
+.analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.result-box { border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); overflow: hidden; margin-top: 1rem; }
+.result-header { padding: 10px 14px; font-size: 12px; font-weight: 500; color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; gap: 6px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #1D9E75; display: inline-block; }
+.result-body { padding: 14px; }
+.signal-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.signal-dir { font-size: 22px; font-weight: 500; }
+.signal-call { color: #1D9E75; }
+.signal-put { color: #D85A30; }
+.signal-wait { color: var(--color-text-secondary); font-size: 16px; }
+.conf-bar-wrap { margin-bottom: 10px; }
+.conf-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.conf-bar { height: 6px; background: var(--color-background-secondary); border-radius: 3px; overflow: hidden; }
+.conf-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+.info-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 10px; }
+.info-cell { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 8px 10px; }
+.info-cell .ic-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 2px; }
+.info-cell .ic-val { font-size: 13px; font-weight: 500; color: var(--color-text-primary); }
+.reason-box { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; }
+.loading-pulse { text-align: center; padding: 1.5rem; }
+.loading-pulse p { font-size: 13px; color: var(--color-text-secondary); margin-top: 8px; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.spinner { width: 28px; height: 28px; border: 2px solid var(--color-border-secondary); border-top-color: #378ADD; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto; }
+@keyframes spin { to{transform:rotate(360deg)} }
+.no-signal-box { text-align:center; padding: 1rem; }
+.no-signal-box .ns-icon { font-size: 28px; margin-bottom: 6px; }
+.no-signal-box p { font-size: 13px; color: var(--color-text-secondary); }
+.disclaimer { font-size: 11px; color: var(--color-text-tertiary); text-align: center; margin-top: 1rem; line-height: 1.5; padding: 0 4px; }
+</style>
+
+<div class="bot-wrap">
+  <div class="header">
+    <div class="logo">AI-Powered</div>
+    <h1>Forex Signal Bot</h1>
+    <div class="tagline">Chart upload করুন → Instant signal পান</div>
+    <div class="badge-row">
+      <span class="badge badge-green">1-Min Scalping</span>
+      <span class="badge badge-blue">Any Asset</span>
+      <span class="badge badge-amber">Bilingual</span>
+    </div>
+  </div>
+
+  <div style="padding: 0 1rem;">
+    <div class="section">
+      <div class="label">Asset নির্বাচন করুন</div>
+      <select class="asset-select" id="assetSelect">
+        <option value="auto">Auto Detect (চার্ট থেকে)</option>
+        <option value="EUR/USD">EUR/USD</option>
+        <option value="GBP/USD">GBP/USD</option>
+        <option value="USD/JPY">USD/JPY</option>
+        <option value="XAU/USD (Gold)">XAU/USD (Gold)</option>
+        <option value="BTC/USD">BTC/USD</option>
+        <option value="GBP/JPY">GBP/JPY</option>
+        <option value="AUD/USD">AUD/USD</option>
+        <option value="USD/CAD">USD/CAD</option>
+        <option value="NZD/USD">NZD/USD</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="section">
+      <div class="label">1-Minute Chart Screenshot আপলোড করুন</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept="image/*" onchange="handleFile(event)">
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="upload-text">Chart screenshot এখানে দিন</div>
+        <div class="upload-hint">PNG, JPG সাপোর্টেড</div>
+      </div>
+      <img id="previewImg" class="preview-img" alt="Chart preview">
+    </div>
+
+    <div class="section">
+      <div class="label">Indicators (Optional manual override)</div>
+      <div class="indicators">
+        <div class="ind-card">
+          <div class="ind-name">RSI (14)</div>
+          <input id="rsiVal" type="number" placeholder="e.g. 65" style="width:100%;font-size:13px;border:0.5px solid var(--color-border-tertiary);border-radius:6px;padding:4px 6px;background:var(--color-background-primary);color:var(--color-text-primary);margin-top:2px;">
+        </div>
+        <div class="ind-card">
+          <div class="ind-name">EMA 9 vs EMA 21</div>
+          <select id="emaVal" style="width:100%;font-size:13px;border:0.5px solid var(--color-border-tertiary);border-radius:6px;padding:4px 6px;background:var(--color-background-primary);color:var(--color-text-primary);margin-top:2px;">
+            <option value="auto">Auto</option>
+            <option value="bullish">EMA9 > EMA21 (Bullish)</option>
+            <option value="bearish">EMA9 < EMA21 (Bearish)</option>
+            <option value="crossing">Crossing</option>
+          </select>
+        </div>
+        <div class="ind-card">
+          <div class="ind-name">Trend</div>
+          <select id="trendVal" style="width:100%;font-size:13px;border:0.5px solid var(--color-border-tertiary);border-radius:6px;padding:4px 6px;background:var(--color-background-primary);color:var(--color-text-primary);margin-top:2px;">
+            <option value="auto">Auto</option>
+            <option value="uptrend">Uptrend</option>
+            <option value="downtrend">Downtrend</option>
+            <option value="sideways">Sideways</option>
+          </select>
+        </div>
+        <div class="ind-card">
+          <div class="ind-name">Candle Pattern</div>
+          <select id="candleVal" style="width:100%;font-size:13px;border:0.5px solid var(--color-border-tertiary);border-radius:6px;padding:4px 6px;background:var(--color-background-primary);color:var(--color-text-primary);margin-top:2px;">
+            <option value="auto">Auto</option>
+            <option value="bullish engulfing">Bullish Engulfing</option>
+            <option value="bearish engulfing">Bearish Engulfing</option>
+            <option value="pin bar bull">Pin Bar (Bullish)</option>
+            <option value="pin bar bear">Pin Bar (Bearish)</option>
+            <option value="doji">Doji</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyzeChart()" disabled>
+      Chart Analyze করুন
+    </button>
+
+    <div id="resultArea"></div>
+
+    <div class="disclaimer">
+      ⚠️ এই bot শুধুমাত্র SIGNAL purpose এর জন্য। Real money trading এ সবসময় নিজের বিচার ব্যবহার করুন। Trading এ risk আছে। BY TRADER FAISAl
+    </div>
+  </div>
+</div>
+
+<script>
+let imageBase64 = null;
+
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    imageBase64 = ev.target.result.split(',')[1];
+    const img = document.getElementById('previewImg');
+    img.src = ev.target.result;
+    img.style.display = 'block';
+    document.getElementById('analyzeBtn').disabled = false;
+    document.getElementById('uploadZone').style.borderColor = '#1D9E75';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzeChart() {
+  const btn = document.getElementById('analyzeBtn');
+  const resultArea = document.getElementById('resultArea');
+  btn.disabled = true;
+  btn.textContent = 'Analyzing...';
+
+  resultArea.innerHTML = `<div class="result-box"><div class="result-header"><div class="spinner"></div></div><div class="loading-pulse"><p>AI chart analyze করছে... একটু অপেক্ষা করুন</p></div></div>`;
+
+  const asset = document.getElementById('assetSelect').value;
+  const rsi = document.getElementById('rsiVal').value;
+  const ema = document.getElementById('emaVal').value;
+  const trend = document.getElementById('trendVal').value;
+  const candle = document.getElementById('candleVal').value;
+
+  const manualContext = [
+    rsi ? `RSI (14) value: ${rsi}` : '',
+    ema !== 'auto' ? `EMA status: ${ema}` : '',
+    trend !== 'auto' ? `Trend: ${trend}` : '',
+    candle !== 'auto' ? `Candle pattern: ${candle}` : '',
+  ].filter(Boolean).join(', ');
+
+  const prompt = `You are an expert professional forex scalper with 10+ years of 1-minute trading experience.
+
+Analyze this 1-minute timeframe chart screenshot for ${asset === 'auto' ? 'the asset shown in the chart' : asset}.
+${manualContext ? 'Additional indicator context: ' + manualContext : ''}
+
+Analyze using:
+- RSI (14) — identify overbought/oversold
+- EMA 9 & EMA 21 — trend and crossover
+- Support & Resistance levels visible on the chart
+- Candlestick patterns (engulfing, pin bar, doji)
+- Market structure and trend direction
+
+Rules:
+- Only give a trading signal if confidence is ABOVE 80%
+- If market is sideways or low volatility, say NO TRADE
+- Must confirm with at least 2 indicators
+- Be strict and professional
+
+Respond in this EXACT JSON format only, no extra text:
+{
+  "signal": "CALL" or "PUT" or "NO TRADE",
+  "asset": "detected or provided asset name",
+  "entry": "price level or 'current market price'",
+  "expiry": "1 minute",
+  "confidence": number between 0-100,
+  "trend": "BULLISH" or "BEARISH" or "SIDEWAYS",
+  "indicators_confirmed": ["indicator 1", "indicator 2"],
+  "reason_en": "2-3 sentence reasoning in English",
+  "reason_bn": "2-3 sentence reasoning in Bangla",
+  "risk": "LOW" or "MEDIUM" or "HIGH",
+  "no_trade_reason": "reason if NO TRADE, else empty string"
+}`;
+
+  try {
+    const messages = imageBase64 ? [
+      {
+        role: "user",
+        content: [
+          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: imageBase64 } },
+          { type: "text", text: prompt }
+        ]
+      }
+    ] : [
+      { role: "user", content: prompt + "\n\nNote: No chart image provided. Analyze based on manual indicator inputs only." }
+    ];
+
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages
+      })
+    });
+
+    const data = await res.json();
+    const raw = data.content.map(i => i.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    renderResult(parsed);
+  } catch(err) {
+    resultArea.innerHTML = `<div class="result-box"><div class="result-body"><div class="reason-box">❌ Error: Analysis ব্যর্থ হয়েছে। আবার চেষ্টা করুন।</div></div></div>`;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Chart Analyze করুন';
+}
+
+function renderResult(d) {
+  const area = document.getElementById('resultArea');
+  const isNoTrade = d.signal === 'NO TRADE';
+  const isCall = d.signal === 'CALL';
+  const confColor = d.confidence >= 80 ? '#1D9E75' : d.confidence >= 60 ? '#BA7517' : '#D85A30';
+  const riskColor = d.risk === 'LOW' ? '#3B6D11' : d.risk === 'MEDIUM' ? '#854F0B' : '#993C1D';
+  const riskBg = d.risk === 'LOW' ? '#EAF3DE' : d.risk === 'MEDIUM' ? '#FAEEDA' : '#FAECE7';
+
+  if (isNoTrade) {
+    area.innerHTML = `
+    <div class="result-box">
+      <div class="result-header"><span class="dot" style="background:#BA7517"></span> Analysis Complete — ${d.asset || 'Chart'}</div>
+      <div class="result-body">
+        <div class="no-signal-box">
+          <div class="ns-icon">🚫</div>
+          <div style="font-size:16px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px;">NO TRADE</div>
+          <div style="font-size:13px;font-weight:500;color:#BA7517;margin-bottom:10px;">এখন ট্রেড করবেন না</div>
+        </div>
+        <div class="reason-box" style="margin-bottom:8px;">
+          <div style="font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:4px;">কারণ (English)</div>
+          ${d.no_trade_reason || d.reason_en || 'Market conditions not suitable for trading.'}
+        </div>
+        <div class="reason-box">
+          <div style="font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:4px;">কারণ (বাংলা)</div>
+          ${d.reason_bn || 'মার্কেট এখন ট্রেডিং এর জন্য উপযুক্ত নয়।'}
+        </div>
+      </div>
+    </div>`;
+    return;
+  }
+
+  const sigClass = isCall ? 'signal-call' : 'signal-put';
+  const sigLabel = isCall ? '▲ CALL / BUY' : '▼ PUT / SELL';
+  const inds = (d.indicators_confirmed || []).join(' • ');
+
+  area.innerHTML = `
+  <div class="result-box">
+    <div class="result-header"><span class="dot"></span> Signal Ready — ${d.asset || 'Chart'}</div>
+    <div class="result-body">
+      <div class="signal-row">
+        <div class="signal-dir ${sigClass}">${sigLabel}</div>
+        <span style="font-size:11px;padding:4px 10px;border-radius:20px;font-weight:500;background:${riskBg};color:${riskColor};">Risk: ${d.risk}</span>
+      </div>
+      <div class="conf-bar-wrap">
+        <div class="conf-label"><span>Confidence</span><span style="font-weight:500;color:${confColor}">${d.confidence}%</span></div>
+        <div class="conf-bar"><div class="conf-fill" style="width:${d.confidence}%;background:${confColor};"></div></div>
+      </div>
+      <div class="info-grid">
+        <div class="info-cell"><div class="ic-label">Entry Point</div><div class="ic-val">${d.entry || 'Market Price'}</div></div>
+        <div class="info-cell"><div class="ic-label">Expiry</div><div class="ic-val">${d.expiry || '1 Minute'}</div></div>
+        <div class="info-cell"><div class="ic-label">Trend</div><div class="ic-val">${d.trend || '-'}</div></div>
+        <div class="info-cell"><div class="ic-label">Confirmed By</div><div class="ic-val" style="font-size:11px;">${inds || '-'}</div></div>
+      </div>
+      <div class="reason-box" style="margin-bottom:8px;">
+        <div style="font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:4px;">Reasoning (English)</div>
+        ${d.reason_en || ''}
+      </div>
+      <div class="reason-box">
+        <div style="font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:4px;">বিশ্লেষণ (বাংলা)</div>
+        ${d.reason_bn || ''}
+      </div>
+    </div>
+  </div>`;
+}
+</script>
